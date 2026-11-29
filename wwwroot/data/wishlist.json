@@ -35,6 +35,15 @@
       "price": 12,
       "currency": "EUR",
       "addedAt": "2026-11-29T11:13:11.997Z"
+    },
+    {
+      "id": "643399efbf02401a99327c2371d050e4",
+      "name": "LOTTO Sportsocken 12 Paar LOTTO Socken Tennissocken 43-46 weiss",
+      "url": "https://www.kaufland.de/product/535274990/",
+      "imageUrl": "https://media.cdn.kaufland.de/product-images/1024x1024/208dc4e4d041c8290d24f09d0173960c.webp",
+      "price": 19,
+      "currency": "EUR",
+      "addedAt": "2026-11-29T11:22:56.839Z"
     }
   ]
 }
