@@ -26,6 +26,15 @@
       "price": 15,
       "currency": "EUR",
       "addedAt": "2026-11-29T11:11:34.399Z"
+    },
+    {
+      "id": "3da3fd899f8b4589b46e951979a9c61e",
+      "name": "Yeezus CD",
+      "url": "https://www.amazon.de/dp/B00CV5ZPA2/",
+      "imageUrl": "https://m.media-amazon.com/images/I/61afnOknnKL._SL1200_.jpg",
+      "price": 12,
+      "currency": "EUR",
+      "addedAt": "2026-11-29T11:13:11.997Z"
     }
   ]
 }
