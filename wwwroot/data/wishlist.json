@@ -17,6 +17,15 @@
       "price": 13,
       "currency": "EUR",
       "addedAt": "2026-11-29T11:10:30.106Z"
+    },
+    {
+      "id": "0ab9621c71fe495ca622e56ac6c130d9",
+      "name": "The Divine Feminine CD",
+      "url": "https://www.amazon.de/dp/B01J4F2EEG",
+      "imageUrl": "https://m.media-amazon.com/images/I/71Dognt3-pL._SL1500_.jpg",
+      "price": 15,
+      "currency": "EUR",
+      "addedAt": "2026-11-29T11:11:34.399Z"
     }
   ]
 }
