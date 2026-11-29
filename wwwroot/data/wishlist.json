@@ -1,3 +1,13 @@
 {
-  "items": []
+  "items": [
+    {
+      "id": "dd5946319d8c480687dcec81401ace6a",
+      "name": "Sim Racing Handbreak",
+      "url": "https://eu.mozaracing.com/de/products/hbp-handbrake",
+      "imageUrl": "https://eu.mozaracing.com/cdn/shop/files/MOZA-HBP-Handbrake-1.webp?v=1767606077\u0026width=1000",
+      "price": 100,
+      "currency": "EUR",
+      "addedAt": "2026-11-29T11:09:27.515Z"
+    }
+  ]
 }
