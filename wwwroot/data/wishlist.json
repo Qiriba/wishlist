@@ -44,6 +44,15 @@
       "price": 19,
       "currency": "EUR",
       "addedAt": "2026-11-29T11:22:56.839Z"
+    },
+    {
+      "id": "39978229c5914e60be4b5b415a86cadf",
+      "name": "Die Gitarrensaiten die ich immer hatte :)",
+      "url": "https://www.amazon.de/Savarez-Klassikgitarre-Alliance-510ARJ-blau-rot/dp/B0042NIZ1M?th=1",
+      "imageUrl": "https://m.media-amazon.com/images/I/71V6jJ0w2sL._AC_SX679_.jpg",
+      "price": 17,
+      "currency": "EUR",
+      "addedAt": "2026-11-29T11:29:31.2Z"
     }
   ]
 }
