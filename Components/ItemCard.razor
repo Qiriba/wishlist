@@ -1,0 +1,28 @@
+<article class="card">
+    <a class="thumb" href="@SafeUrl" target="_blank" rel="noopener noreferrer" aria-label="@Item.Name">
+        <span class="ph">🎁</span>
+        @if (Fmt.IsHttpUrl(Item.ImageUrl))
+        {
+            <img class="wl-img" src="@Item.ImageUrl" alt="" loading="lazy" referrerpolicy="no-referrer" />
+        }
+    </a>
+    <div class="body">
+        <h3 title="@Item.Name">@Item.Name</h3>
+        <div class="row">
+            <span class="price">@Fmt.Price(Item.Price, Item.Currency)</span>
+            <a class="btn small" href="@SafeUrl" target="_blank" rel="noopener noreferrer">View ↗</a>
+        </div>
+        @if (ShowRemove)
+        {
+            <button class="remove" type="button" @onclick="() => OnRemove.InvokeAsync(Item)">Remove</button>
+        }
+    </div>
+</article>
+
+@code {
+    [Parameter, EditorRequired] public WishlistItem Item { get; set; } = default!;
+    [Parameter] public bool ShowRemove { get; set; }
+    [Parameter] public EventCallback<WishlistItem> OnRemove { get; set; }
+
+    private string SafeUrl => Fmt.IsHttpUrl(Item.Url) ? Item.Url : "#";
+}

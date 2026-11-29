@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>My Wishlist</title>
+    <base href="/" />
+    <link rel="stylesheet" href="css/app.css" />
+</head>
+<body>
+    <div id="app"><p class="boot">Loading…</p></div>
+
+    <div id="blazor-error-ui">
+        Something went wrong.
+        <a href="">Reload</a>
+    </div>
+
+    <script>
+        // Hide product images that fail to load (broken links, hotlink protection), so the placeholder shows instead.
+        document.addEventListener('error', function (e) {
+            var t = e.target;
+            if (t && t.tagName === 'IMG') t.classList.add('broken');
+        }, true);
+    </script>
+    <script src="_framework/blazor.webassembly.js"></script>
+</body>
+</html>

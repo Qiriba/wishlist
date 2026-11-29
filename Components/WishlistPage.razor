@@ -1,0 +1,267 @@
+@inject HttpClient Http
+@inject GitHubStore Store
+@inject IJSRuntime JS
+
+<header class="top">
+    <div>
+        <h1>🎁 My Wishlist</h1>
+        <p class="sub">@_items.Count @(_items.Count == 1 ? "item" : "items")</p>
+    </div>
+    @if (_isAdmin)
+    {
+        <span class="badge">Owner mode</span>
+    }
+</header>
+
+@if (_error != null)
+{
+    <p class="note error">@_error</p>
+}
+@if (_info != null)
+{
+    <p class="note">@_info</p>
+}
+
+@if (_isAdmin)
+{
+    <AddItemForm OnAdd="AddAsync" Busy="_saving" />
+}
+
+@if (_loading)
+{
+    <p class="empty">Loading…</p>
+}
+else
+{
+    <div class="toolbar">
+        <input class="search" type="search" placeholder="Search…" @bind="_search" @bind:event="oninput" />
+        <label class="sort">
+            Sort by
+            <select @bind="_sort">
+                <option value="new">Newest first</option>
+                <option value="old">Oldest first</option>
+                <option value="priceAsc">Price: low to high</option>
+                <option value="priceDesc">Price: high to low</option>
+                <option value="nameAsc">Name: A–Z</option>
+                <option value="nameDesc">Name: Z–A</option>
+            </select>
+        </label>
+    </div>
+
+    @if (_items.Count == 0)
+    {
+        <p class="empty">Nothing on the list yet.</p>
+    }
+    else
+    {
+        var visible = Visible().ToList();
+        if (visible.Count == 0)
+        {
+            <p class="empty">No items match your search.</p>
+        }
+        else
+        {
+            <div class="grid">
+                @foreach (var item in visible)
+                {
+                    <ItemCard @key="item.Id" Item="item" ShowRemove="_isAdmin" OnRemove="RemoveAsync" />
+                }
+            </div>
+        }
+    }
+}
+
+<footer class="foot">
+    @if (_isAdmin)
+    {
+        <button class="link" type="button" @onclick="LogoutAsync">Leave owner mode</button>
+    }
+    else
+    {
+        <button class="link" type="button" @onclick="() => _showLogin = !_showLogin">Owner login</button>
+    }
+</footer>
+
+@if (_showLogin && !_isAdmin)
+{
+    <section class="panel">
+        <h2>Owner login</h2>
+        <p class="hint">Only needed to add or remove items. The token stays in this browser only.</p>
+        <div class="form">
+            <label>
+                Repository (owner/repo)
+                <input @bind="_settings.Repo" placeholder="yourname/wishlist" />
+            </label>
+            <label>
+                Branch
+                <input @bind="_settings.Branch" />
+            </label>
+            <label>
+                GitHub access token
+                <input type="password" @bind="_settings.Token" autocomplete="off" />
+            </label>
+            <button type="button" class="btn primary" @onclick="ConnectAsync" disabled="@_saving">
+                @(_saving ? "Checking…" : "Connect")
+            </button>
+        </div>
+    </section>
+}
+
+@code {
+    private List<WishlistItem> _items = new();
+    private GitHubSettings _settings = new();
+
+    private string _sort = "new";
+    private string _search = "";
+
+    private bool _loading = true;
+    private bool _saving;
+    private bool _isAdmin;
+    private bool _showLogin;
+
+    private string? _error;
+    private string? _info;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _settings = await Store.LoadSettingsAsync();
+
+        if (!string.IsNullOrWhiteSpace(_settings.Token))
+        {
+            try
+            {
+                var data = await Store.ReadAsync(_settings);
+                _items = data.Items;
+                _isAdmin = true;
+            }
+            catch (Exception ex)
+            {
+                _error = "Owner mode failed: " + ex.Message;
+                _showLogin = true;
+                await LoadPublicAsync();
+            }
+        }
+        else
+        {
+            await LoadPublicAsync();
+        }
+
+        _loading = false;
+    }
+
+    private async Task LoadPublicAsync()
+    {
+        try
+        {
+            var data = await Http.GetFromJsonAsync<WishlistData>(
+                $"data/wishlist.json?v={DateTime.UtcNow.Ticks}", AppJson.Options);
+            _items = data?.Items ?? new List<WishlistItem>();
+        }
+        catch
+        {
+            _items = new List<WishlistItem>();
+            _error ??= "Could not load the wishlist.";
+        }
+    }
+
+    private IEnumerable<WishlistItem> Visible()
+    {
+        IEnumerable<WishlistItem> q = _items;
+
+        if (!string.IsNullOrWhiteSpace(_search))
+            q = q.Where(i => i.Name.Contains(_search.Trim(), StringComparison.OrdinalIgnoreCase));
+
+        return _sort switch
+        {
+            "old" => q.OrderBy(i => i.AddedAt),
+            "priceAsc" => q.OrderBy(i => i.Price == null).ThenBy(i => i.Price),
+            "priceDesc" => q.OrderBy(i => i.Price == null).ThenByDescending(i => i.Price),
+            "nameAsc" => q.OrderBy(i => i.Name, StringComparer.CurrentCultureIgnoreCase),
+            "nameDesc" => q.OrderByDescending(i => i.Name, StringComparer.CurrentCultureIgnoreCase),
+            _ => q.OrderByDescending(i => i.AddedAt)
+        };
+    }
+
+    private async Task ConnectAsync()
+    {
+        _error = null;
+        _info = null;
+        _saving = true;
+        try
+        {
+            _settings.Repo = _settings.Repo.Trim();
+            _settings.Branch = string.IsNullOrWhiteSpace(_settings.Branch) ? "main" : _settings.Branch.Trim();
+            _settings.Token = _settings.Token.Trim();
+
+            var data = await Store.ReadAsync(_settings);
+            await Store.SaveSettingsAsync(_settings);
+
+            _items = data.Items;
+            _isAdmin = true;
+            _showLogin = false;
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private async Task LogoutAsync()
+    {
+        await Store.ClearSettingsAsync();
+        _settings = await Store.LoadSettingsAsync();
+        _settings.Token = "";
+        _isAdmin = false;
+        _error = null;
+        _info = null;
+        await LoadPublicAsync();
+    }
+
+    private async Task AddAsync(WishlistItem item)
+    {
+        _items.Add(item);
+        await PersistAsync("Add: " + item.Name);
+    }
+
+    private async Task RemoveAsync(WishlistItem item)
+    {
+        var ok = await JS.InvokeAsync<bool>("confirm", $"Remove \"{item.Name}\" from the wishlist?");
+        if (!ok) return;
+
+        _items.Remove(item);
+        await PersistAsync("Remove: " + item.Name);
+    }
+
+    private async Task PersistAsync(string commitMessage)
+    {
+        _saving = true;
+        _error = null;
+        _info = null;
+        try
+        {
+            await Store.WriteAsync(_settings, new WishlistData { Items = _items }, commitMessage);
+            _info = "Saved. The public site updates in about a minute.";
+        }
+        catch (Exception ex)
+        {
+            _error = "Saving failed: " + ex.Message;
+            try
+            {
+                var fresh = await Store.ReadAsync(_settings);
+                _items = fresh.Items;
+            }
+            catch
+            {
+                // keep the local list
+            }
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+}

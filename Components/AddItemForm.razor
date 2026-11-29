@@ -1,0 +1,151 @@
+@inject MetadataService Meta
+
+<section class="panel">
+    <h2>Add an item</h2>
+
+    <div class="form">
+        <label>
+            Link to the product
+            <span class="inline">
+                <input type="url" @bind="_url" @bind:event="oninput" placeholder="https://…" />
+                <button type="button" class="btn" @onclick="AutofillAsync" disabled="@(_fetching || Busy || string.IsNullOrWhiteSpace(_url))">
+                    @(_fetching ? "Fetching…" : "Auto-fill")
+                </button>
+            </span>
+        </label>
+
+        <label>
+            Name
+            <input @bind="_name" @bind:event="oninput" placeholder="e.g. Noise-cancelling headphones" />
+        </label>
+
+        <label>
+            Image URL
+            <input type="url" @bind="_image" @bind:event="oninput" placeholder="https://…/photo.jpg" />
+        </label>
+
+        @if (Fmt.IsHttpUrl(_image))
+        {
+            <img class="preview" src="@_image" alt="Preview" referrerpolicy="no-referrer" />
+        }
+
+        <span class="inline two">
+            <label>
+                Price
+                <input @bind="_price" @bind:event="oninput" inputmode="decimal" placeholder="29,99" />
+            </label>
+            <label>
+                Currency
+                <select @bind="_currency">
+                    <option value="EUR">EUR (€)</option>
+                    <option value="USD">USD ($)</option>
+                    <option value="GBP">GBP (£)</option>
+                    <option value="CHF">CHF</option>
+                </select>
+            </label>
+        </span>
+
+        @if (_message != null)
+        {
+            <p class="note @(_messageIsError ? "error" : "")">@_message</p>
+        }
+
+        <button type="button" class="btn primary" @onclick="SubmitAsync" disabled="@(Busy || _fetching)">
+            @(Busy ? "Saving…" : "Add to wishlist")
+        </button>
+    </div>
+</section>
+
+@code {
+    [Parameter] public EventCallback<WishlistItem> OnAdd { get; set; }
+    [Parameter] public bool Busy { get; set; }
+
+    private string _url = "";
+    private string _name = "";
+    private string _image = "";
+    private string _price = "";
+    private string _currency = "EUR";
+    private bool _fetching;
+    private string? _message;
+    private bool _messageIsError;
+
+    private async Task AutofillAsync()
+    {
+        _message = null;
+        if (!Fmt.IsHttpUrl(_url.Trim()))
+        {
+            Show("Please enter a valid link first (starting with https://).", true);
+            return;
+        }
+
+        _fetching = true;
+        try
+        {
+            var info = await Meta.FetchAsync(_url.Trim());
+            if (info == null)
+            {
+                Show("Couldn't read that page (many shops block this). Please fill in the fields by hand.", true);
+                return;
+            }
+
+            if (!string.IsNullOrWhiteSpace(info.Title)) _name = info.Title!;
+            if (!string.IsNullOrWhiteSpace(info.ImageUrl)) _image = info.ImageUrl!;
+            if (info.Price != null) _price = info.Price.Value.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+            if (!string.IsNullOrWhiteSpace(info.Currency) && IsKnownCurrency(info.Currency!)) _currency = info.Currency!;
+
+            var missing = new List<string>();
+            if (string.IsNullOrWhiteSpace(info.Title)) missing.Add("name");
+            if (string.IsNullOrWhiteSpace(info.ImageUrl)) missing.Add("image");
+            if (info.Price == null) missing.Add("price");
+            Show(missing.Count == 0
+                ? "Filled in from the page. Check it and add."
+                : "Filled in what I could find. Please add the " + string.Join(", ", missing) + " by hand.", false);
+        }
+        finally
+        {
+            _fetching = false;
+        }
+    }
+
+    private static bool IsKnownCurrency(string c) =>
+        c is "EUR" or "USD" or "GBP" or "CHF";
+
+    private async Task SubmitAsync()
+    {
+        _message = null;
+
+        if (string.IsNullOrWhiteSpace(_name)) { Show("Please enter a name.", true); return; }
+        if (!Fmt.IsHttpUrl(_url.Trim())) { Show("Please enter a valid link (starting with https://).", true); return; }
+
+        var image = _image.Trim();
+        if (image.Length > 0 && !Fmt.IsHttpUrl(image)) { Show("The image URL must start with http:// or https://.", true); return; }
+
+        decimal? price = null;
+        if (!string.IsNullOrWhiteSpace(_price))
+        {
+            price = MetadataService.ParsePrice(_price);
+            if (price == null) { Show("Couldn't read the price.", true); return; }
+        }
+
+        var item = new WishlistItem
+        {
+            Name = _name.Trim(),
+            Url = _url.Trim(),
+            ImageUrl = image.Length == 0 ? null : image,
+            Price = price,
+            Currency = _currency,
+            AddedAt = DateTime.UtcNow
+        };
+
+        await OnAdd.InvokeAsync(item);
+
+        _url = _name = _image = _price = "";
+        Show("Added.", false);
+    }
+
+    private void Show(string text, bool isError)
+    {
+        _message = text;
+        _messageIsError = isError;
+    }
+}
