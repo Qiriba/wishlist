@@ -8,6 +8,15 @@
       "price": 100,
       "currency": "EUR",
       "addedAt": "2026-11-29T11:09:27.515Z"
+    },
+    {
+      "id": "628e0813c5d54090b989addcd0d90d19",
+      "name": "Circles CD",
+      "url": "https://www.amazon.de/dp/B083P73YJK",
+      "imageUrl": "https://m.media-amazon.com/images/I/61ON2YOQPUL._SL1425_.jpg",
+      "price": 13,
+      "currency": "EUR",
+      "addedAt": "2026-11-29T11:10:30.106Z"
     }
   ]
 }
